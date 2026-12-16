@@ -9,15 +9,11 @@ from load_data import load_raw_data
 OUT_PATH = Path(__file__).resolve().parent.parent / "data" / "exoplanets_clean.csv"
 
 
-def impute_mass(df: pd.DataFrame) -> pd.DataFrame:
-    """Fill missing planet mass using a simple mass-radius power law
-    fit on the rows that do have a measured mass."""
-    known = df.dropna(subset=["pl_bmasse_earth"])
-    # log(mass) ~ a * log(radius) + b
-    coeffs = np.polyfit(np.log(known["pl_rade_earth"]), np.log(known["pl_bmasse_earth"]), 1)
-    a, b = coeffs
-    estimated = np.exp(a * np.log(df["pl_rade_earth"]) + b)
-    df["pl_bmasse_earth"] = df["pl_bmasse_earth"].fillna(estimated)
+def validate(df: pd.DataFrame) -> pd.DataFrame:
+    """Drop duplicate planets and rows missing a field the analysis depends on."""
+    required = ["st_teff_k", "st_rad_solar", "pl_orbsmax_au", "pl_rade_earth", "pl_bmasse_earth"]
+    df = df.drop_duplicates(subset="planet_name")
+    df = df.dropna(subset=required)
     return df
 
 
@@ -33,7 +29,7 @@ def add_habitable_zone_flag(df: pd.DataFrame) -> pd.DataFrame:
 
 def clean() -> pd.DataFrame:
     df = load_raw_data()
-    df = impute_mass(df)
+    df = validate(df)
     df = add_habitable_zone_flag(df)
     return df
 
